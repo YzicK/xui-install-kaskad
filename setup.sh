@@ -325,8 +325,10 @@ collect_common_answers(){
   fi
   echo
 
-  ask ROOT_DOMAIN "Корневой домен (например example.com)" "" "$DOMAIN_REGEX" "Введите корректный домен, например example.com"
-
+  # Спрашиваем токен ПЕРЕД корневым доменом: корневой домен нужен только для
+  # поиска зоны в Cloudflare API. Если токена нет (DNS уже настроен вручную) —
+  # корневой домен скрипту вообще не нужен, лишний вопрос не задаём.
+  #
   # Если .env не был загружен вообще — это чисто интерактивный запуск в терминале,
   # и токен имеет смысл спросить явно. Если .env загружен (даже если в нём
   # CF_API_TOKEN оставлен пустым намеренно, через config.html) — пустое значение
@@ -358,39 +360,49 @@ collect_common_answers(){
 
   if [ -n "${CF_API_TOKEN:-}" ]; then
     DNS_MODE="cloudflare"
+    ask ROOT_DOMAIN "Корневой домен (нужен, чтобы найти зону в Cloudflare, например example.com)" "" "$DOMAIN_REGEX" "Введите корректный домен, например example.com"
     if [ -z "${CF_ZONE_ID:-}" ] && [ "$ENV_FILE_LOADED" != "1" ]; then
       ask CF_ZONE_ID "Zone ID Cloudflare для $ROOT_DOMAIN (Enter — определить автоматически)" "" '^[a-zA-Z0-9_-]*$' "Zone ID обычно состоит из букв, цифр, - и _."
     fi
   else
     DNS_MODE="manual"
-    info "Cloudflare API Token не указан — DNS считается уже настроенным вручную. Сертификаты будут выпущены через HTTP-01, без обращения к Cloudflare API."
+    ROOT_DOMAIN="${ROOT_DOMAIN:-}"
+    info "Cloudflare API Token не указан — DNS считается уже настроенным вручную. Сертификаты будут выпущены через HTTP-01, без обращения к Cloudflare API. Корневой домен отдельно не спрашиваем — вводите сразу полные домены ниже."
   fi
   export DNS_MODE
 
+  # Для примеров в подсказках — если корневой домен не спрашивали (ручной DNS),
+  # используем нейтральный пример, реального значения это не требует.
+  local _example_domain="${ROOT_DOMAIN:-example.com}"
+
   echo
-  echo "Домены для панели и подписки нужно указать самостоятельно (полностью, вместе"
-  echo "с корневым доменом) — скрипт НИЧЕГО не придумывает и не создаёт поддомены сам,"
-  echo "чтобы случайно не задеть то, что у вас уже может быть настроено на этом домене."
-  ask PANEL_DOMAIN "Домен для панели управления (например panel.$ROOT_DOMAIN)" "" "$DOMAIN_REGEX" "Введите корректный домен, например panel.$ROOT_DOMAIN"
-  ask SUB_DOMAIN "Домен для страницы подписки (например sub.$ROOT_DOMAIN)" "" "$DOMAIN_REGEX" "Введите корректный домен, например sub.$ROOT_DOMAIN"
+  echo "Домены для панели и подписки нужно указать самостоятельно, полностью —"
+  echo "скрипт НИЧЕГО не придумывает и не создаёт поддомены сам, чтобы случайно"
+  echo "не задеть то, что у вас уже может быть настроено на этом домене."
+  ask PANEL_DOMAIN "Домен для панели управления (например panel.$_example_domain)" "" "$DOMAIN_REGEX" "Введите корректный домен, например panel.$_example_domain"
+  ask SUB_DOMAIN "Домен для страницы подписки (например sub.$_example_domain)" "" "$DOMAIN_REGEX" "Введите корректный домен, например sub.$_example_domain"
 
   ask SSH_PORT "Порт SSH" "22" '^[0-9]{2,5}$' "Введите номер порта (число)."
   ask PORT_RANGE_START "Начало диапазона портов для Reality/Hysteria2" "10000" '^[0-9]{4,5}$' "Введите число."
   ask PORT_RANGE_END "Конец диапазона портов для Reality/Hysteria2" "60000" '^[0-9]{4,5}$' "Введите число."
 
   # Значения могли прийти из .env без интерактивной валидации — проверяем отдельно.
-  require_match ROOT_DOMAIN "$DOMAIN_REGEX" "ROOT_DOMAIN"
+  if [ -n "$ROOT_DOMAIN" ]; then
+    require_match ROOT_DOMAIN "$DOMAIN_REGEX" "ROOT_DOMAIN"
+    check_not_self_duplicated "$ROOT_DOMAIN" "ROOT_DOMAIN"
+  fi
   require_match PANEL_DOMAIN "$DOMAIN_REGEX" "PANEL_DOMAIN"
   require_match SUB_DOMAIN "$DOMAIN_REGEX" "SUB_DOMAIN"
   require_numeric SSH_PORT "SSH_PORT"
   require_numeric PORT_RANGE_START "PORT_RANGE_START"
   require_numeric PORT_RANGE_END "PORT_RANGE_END"
   [ "$PORT_RANGE_END" -gt "$PORT_RANGE_START" ] || die "PORT_RANGE_END должен быть больше PORT_RANGE_START."
-  check_not_self_duplicated "$ROOT_DOMAIN" "ROOT_DOMAIN"
   check_not_self_duplicated "$PANEL_DOMAIN" "PANEL_DOMAIN"
   check_not_self_duplicated "$SUB_DOMAIN" "SUB_DOMAIN"
-  check_domain_hint "$PANEL_DOMAIN" "PANEL_DOMAIN"
-  check_domain_hint "$SUB_DOMAIN" "SUB_DOMAIN"
+  if [ -n "$ROOT_DOMAIN" ]; then
+    check_domain_hint "$PANEL_DOMAIN" "PANEL_DOMAIN"
+    check_domain_hint "$SUB_DOMAIN" "SUB_DOMAIN"
+  fi
 }
 
 collect_input_role_answers(){
@@ -400,6 +412,7 @@ collect_input_role_answers(){
   ask_yesno HYSTERIA_ENABLED "Создавать Hysteria2 inbound на каждое направление (в дополнение к Reality)?" "yes"
   ask_yesno WIREGUARD_ENABLED "Создать дополнительно WireGuard inbound?" "no"
 
+  local _example_domain="${ROOT_DOMAIN:-example.com}"
   echo
   echo "Для каждого направления домены (Reality и, если включена, Hysteria2) нужно"
   echo "указать самостоятельно, полностью — скрипт их не придумывает."
@@ -410,14 +423,14 @@ collect_input_role_answers(){
       ask "$varname" "Метка направления №$i (страна/название, только для примечаний)" "Направление $i" '' ""
     fi
     local fake_var="DIR_${i}_FAKE_DOMAIN"
-    ask "$fake_var" "Домен-заглушка Reality для направления №$i (например de1.$ROOT_DOMAIN)" "" "$DOMAIN_REGEX" "Введите корректный домен."
+    ask "$fake_var" "Домен-заглушка Reality для направления №$i (например de1.$_example_domain)" "" "$DOMAIN_REGEX" "Введите корректный домен."
     check_not_self_duplicated "${!fake_var}" "$fake_var"
-    check_domain_hint "${!fake_var}" "$fake_var"
+    [ -n "$ROOT_DOMAIN" ] && check_domain_hint "${!fake_var}" "$fake_var"
     if [ "$HYSTERIA_ENABLED" = "yes" ]; then
       local hy_var="DIR_${i}_HY_DOMAIN"
-      ask "$hy_var" "Домен для Hysteria2 направления №$i (например de1-hy.$ROOT_DOMAIN)" "" "$DOMAIN_REGEX" "Введите корректный домен."
+      ask "$hy_var" "Домен для Hysteria2 направления №$i (например de1-hy.$_example_domain)" "" "$DOMAIN_REGEX" "Введите корректный домен."
       check_not_self_duplicated "${!hy_var}" "$hy_var"
-      check_domain_hint "${!hy_var}" "$hy_var"
+      [ -n "$ROOT_DOMAIN" ] && check_domain_hint "${!hy_var}" "$hy_var"
     fi
   done
 }
@@ -426,16 +439,17 @@ collect_exit_role_answers(){
   ask EXIT_SELF_LABEL "Метка этого exit-сервера (страна/название, для примечаний)" "Exit" '' ""
   ask_yesno EXIT_HYSTERIA_ENABLED "Создать на этой exit-ноде ещё и Hysteria2 inbound?" "no"
 
+  local _example_domain="${ROOT_DOMAIN:-example.com}"
   echo
   echo "Домены (Reality и, если включена, Hysteria2) нужно указать самостоятельно,"
   echo "полностью — скрипт их не придумывает."
-  ask FAKE_DOMAIN "Домен-заглушка Reality для этого exit-сервера (например exit1.$ROOT_DOMAIN)" "" "$DOMAIN_REGEX" "Введите корректный домен."
+  ask FAKE_DOMAIN "Домен-заглушка Reality для этого exit-сервера (например exit1.$_example_domain)" "" "$DOMAIN_REGEX" "Введите корректный домен."
   check_not_self_duplicated "$FAKE_DOMAIN" "FAKE_DOMAIN"
-  check_domain_hint "$FAKE_DOMAIN" "FAKE_DOMAIN"
+  [ -n "$ROOT_DOMAIN" ] && check_domain_hint "$FAKE_DOMAIN" "FAKE_DOMAIN"
   if [ "$EXIT_HYSTERIA_ENABLED" = "yes" ]; then
-    ask HY_DOMAIN "Домен для Hysteria2 этого exit-сервера (например exit1-hy.$ROOT_DOMAIN)" "" "$DOMAIN_REGEX" "Введите корректный домен."
+    ask HY_DOMAIN "Домен для Hysteria2 этого exit-сервера (например exit1-hy.$_example_domain)" "" "$DOMAIN_REGEX" "Введите корректный домен."
     check_not_self_duplicated "$HY_DOMAIN" "HY_DOMAIN"
-    check_domain_hint "$HY_DOMAIN" "HY_DOMAIN"
+    [ -n "$ROOT_DOMAIN" ] && check_domain_hint "$HY_DOMAIN" "HY_DOMAIN"
   fi
 }
 
@@ -467,7 +481,7 @@ confirm_and_summarize(){
   echo "------------------------------------------------------------"
   echo "Проверьте параметры перед началом установки:"
   echo "  Роль:            $([ "$ROLE" = "input" ] && echo "Входной сервер (Россия)" || echo "Выходной сервер (exit)")"
-  echo "  Домен:           $ROOT_DOMAIN"
+  echo "  Домен:           ${ROOT_DOMAIN:-(не указан — ручной DNS)}"
   if [ "$DNS_MODE" = "cloudflare" ]; then
     echo "  DNS:             через Cloudflare API (Token: $(mask_secret "$CF_API_TOKEN"))"
   else
@@ -626,7 +640,10 @@ detect_public_ip(){
 setup_acme(){
   if [ ! -x "$ACME_HOME/acme.sh" ]; then
     log "Устанавливаю acme.sh..."
-    curl -s https://get.acme.sh | sh -s email="admin@${ROOT_DOMAIN}" >> "$LOG_FILE" 2>&1 \
+    # ROOT_DOMAIN может быть не задан (ручной DNS без Cloudflare) — тогда берём
+    # домен панели, он есть всегда. Это просто email для уведомлений Let's Encrypt,
+    # реальная доставляемость не требуется.
+    curl -s https://get.acme.sh | sh -s email="admin@${ROOT_DOMAIN:-$PANEL_DOMAIN}" >> "$LOG_FILE" 2>&1 \
       || die "Не удалось установить acme.sh. Смотрите $LOG_FILE"
   else
     info "acme.sh уже установлен."
