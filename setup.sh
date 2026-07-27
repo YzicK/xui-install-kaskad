@@ -191,23 +191,36 @@ ask_secret(){
   export "$__var"
 }
 
-ask_yesno(){
-  # ask_yesno VAR "текст вопроса" default(yes|no)
-  local __var="$1" __prompt="$2" __default="${3:-yes}"
-  local __current="${!__var:-}"
-  if [ -n "$__current" ]; then return 0; fi
-  local __hint="да/нет"
-  [ "$__default" = "yes" ] && __hint="Да/нет" || __hint="да/Нет"
-  local __val
+# ask_confirm "текст вопроса" default(y|n) -> код возврата 0=да, 1=нет.
+# Намеренно принимает только латинские y/n (плюс yes/no), а не да/нет:
+# сравнение кириллических букв в bash-паттернах [...] зависит от локали и
+# в POSIX/C-локали может ложно совпасть по первому байту UTF-8 — то есть
+# "нет" мог случайно засчитаться как "да". y/n однозначны в любой локали.
+ask_confirm(){
+  local __prompt="$1" __default="${2:-n}" __hint __val
+  if [ "$__default" = "y" ]; then __hint="Y/n"; else __hint="y/N"; fi
   while :; do
     read -r -p "$__prompt ($__hint): " __val </dev/tty
     __val="${__val:-$__default}"
     case "$__val" in
-      [yYдД]*) printf -v "$__var" 'yes'; break ;;
-      [nNнН]*) printf -v "$__var" 'no'; break ;;
-      *) echo "  Ответьте да или нет." ;;
+      y|Y|yes|Yes|YES) return 0 ;;
+      n|N|no|No|NO) return 1 ;;
+      *) echo "  Ответьте y или n." ;;
     esac
   done
+}
+
+ask_yesno(){
+  # ask_yesno VAR "текст вопроса" default(yes|no)
+  local __var="$1" __prompt="$2" __default="${3:-yes}"
+  if [ -n "${!__var:-}" ]; then return 0; fi
+  local __defchar="n"
+  [ "$__default" = "yes" ] && __defchar="y"
+  if ask_confirm "$__prompt" "$__defchar"; then
+    printf -v "$__var" 'yes'
+  else
+    printf -v "$__var" 'no'
+  fi
   export "$__var"
 }
 
@@ -233,6 +246,22 @@ check_domain_hint(){
   local domain="$1" label="$2"
   if [ "$domain" != "$ROOT_DOMAIN" ] && [[ "$domain" != *".${ROOT_DOMAIN}" ]]; then
     warn "$label ('$domain') не выглядит как поддомен $ROOT_DOMAIN — проверьте, не опечатка ли это. Если это осознанный выбор (другой домен), можно игнорировать."
+  fi
+}
+
+# check_not_self_duplicated <value> <label> — ловит частый случай, когда терминал
+# (при вставке текста) вставляет значение дважды подряд без разделителя, например
+# "ru-test.example.comru-test.example.com". Такое значение технически проходит
+# как валидный домен по регэкспу, но приводит к рассинхронизации DNS/сертификата
+# дальше по скрипту — лучше остановиться сразу с понятной причиной.
+check_not_self_duplicated(){
+  local val="$1" label="$2" n half
+  n=${#val}
+  if (( n > 0 && n % 2 == 0 )); then
+    half=$((n/2))
+    if [ "${val:0:half}" = "${val:half}" ]; then
+      die "Значение параметра $label выглядит задвоенным: '$val'. Похоже, текст вставился в терминал дважды подряд. Запустите скрипт заново и введите это значение один раз (или вставьте его без повторного нажатия)."
+    fi
   fi
 }
 
@@ -310,6 +339,9 @@ collect_common_answers(){
   require_numeric PORT_RANGE_START "PORT_RANGE_START"
   require_numeric PORT_RANGE_END "PORT_RANGE_END"
   [ "$PORT_RANGE_END" -gt "$PORT_RANGE_START" ] || die "PORT_RANGE_END должен быть больше PORT_RANGE_START."
+  check_not_self_duplicated "$ROOT_DOMAIN" "ROOT_DOMAIN"
+  check_not_self_duplicated "$PANEL_DOMAIN" "PANEL_DOMAIN"
+  check_not_self_duplicated "$SUB_DOMAIN" "SUB_DOMAIN"
   check_domain_hint "$PANEL_DOMAIN" "PANEL_DOMAIN"
   check_domain_hint "$SUB_DOMAIN" "SUB_DOMAIN"
 }
@@ -332,10 +364,12 @@ collect_input_role_answers(){
     fi
     local fake_var="DIR_${i}_FAKE_DOMAIN"
     ask "$fake_var" "Домен-заглушка Reality для направления №$i (например de1.$ROOT_DOMAIN)" "" "$DOMAIN_REGEX" "Введите корректный домен."
+    check_not_self_duplicated "${!fake_var}" "$fake_var"
     check_domain_hint "${!fake_var}" "$fake_var"
     if [ "$HYSTERIA_ENABLED" = "yes" ]; then
       local hy_var="DIR_${i}_HY_DOMAIN"
       ask "$hy_var" "Домен для Hysteria2 направления №$i (например de1-hy.$ROOT_DOMAIN)" "" "$DOMAIN_REGEX" "Введите корректный домен."
+      check_not_self_duplicated "${!hy_var}" "$hy_var"
       check_domain_hint "${!hy_var}" "$hy_var"
     fi
   done
@@ -349,9 +383,11 @@ collect_exit_role_answers(){
   echo "Домены (Reality и, если включена, Hysteria2) нужно указать самостоятельно,"
   echo "полностью — скрипт их не придумывает."
   ask FAKE_DOMAIN "Домен-заглушка Reality для этого exit-сервера (например exit1.$ROOT_DOMAIN)" "" "$DOMAIN_REGEX" "Введите корректный домен."
+  check_not_self_duplicated "$FAKE_DOMAIN" "FAKE_DOMAIN"
   check_domain_hint "$FAKE_DOMAIN" "FAKE_DOMAIN"
   if [ "$EXIT_HYSTERIA_ENABLED" = "yes" ]; then
     ask HY_DOMAIN "Домен для Hysteria2 этого exit-сервера (например exit1-hy.$ROOT_DOMAIN)" "" "$DOMAIN_REGEX" "Введите корректный домен."
+    check_not_self_duplicated "$HY_DOMAIN" "HY_DOMAIN"
     check_domain_hint "$HY_DOMAIN" "HY_DOMAIN"
   fi
 }
@@ -412,12 +448,10 @@ confirm_and_summarize(){
     [ -n "${HY_DOMAIN:-}" ] && echo "  Hysteria2 домен: $HY_DOMAIN"
   fi
   echo "------------------------------------------------------------"
-  local go
-  read -r -p "Продолжить установку с этими параметрами? (Да/нет): " go </dev/tty
-  case "$go" in
-    [yYдД]*|"") ;;
-    *) echo "Установка отменена пользователем."; exit 0 ;;
-  esac
+  if ! ask_confirm "Продолжить установку с этими параметрами?" "y"; then
+    echo "Установка отменена пользователем."
+    exit 0
+  fi
   echo
 }
 
@@ -495,12 +529,9 @@ cf_upsert_a_record(){
     echo "  Нужно указать на:    $ip (этот сервер)"
     echo "  Если этот домен уже где-то реально используется — перезапись сломает то,"
     echo "  что на нём сейчас работает."
-    local confirm_dns
-    read -r -p "Перезаписать A-запись $name на $ip? (да/Нет): " confirm_dns </dev/tty
-    case "$confirm_dns" in
-      [yYдД]*) ;;
-      *) die "Остановлено пользователем, чтобы не перезаписывать существующую DNS-запись $name. Укажите другой домен в .env/config.html или подтвердите перезапись при повторном запуске." ;;
-    esac
+    if ! ask_confirm "Перезаписать A-запись $name на $ip?" "n"; then
+      die "Остановлено пользователем, чтобы не перезаписывать существующую DNS-запись $name. Укажите другой домен в .env/config.html или подтвердите перезапись при повторном запуске."
+    fi
   fi
 
   local payload
@@ -1491,15 +1522,29 @@ configure_panel(){
 setup_panel_and_sub_domains(){
   ensure_dns_record "$PANEL_DOMAIN" "$PUBLIC_IP"
   ensure_dns_record "$SUB_DOMAIN" "$PUBLIC_IP"
-  issue_cert "$PANEL_DOMAIN" || warn "Без сертификата для $PANEL_DOMAIN панель не будет открываться по HTTPS — проверьте DNS и Cloudflare токен."
-  issue_cert "$SUB_DOMAIN" || warn "Без сертификата для $SUB_DOMAIN подписка не будет открываться по HTTPS."
 
-  deploy_fake_site "$PANEL_DOMAIN"
-  deploy_fake_site "$SUB_DOMAIN"
+  # Если сертификат не выпустился — не создаём для этого домена nginx-конфиг вообще:
+  # он бы всё равно ссылался на несуществующий файл сертификата и валил "nginx -t"
+  # (а вместе с ним и весь скрипт). Вместо падения — явное предупреждение и пропуск,
+  # повторный запуск setup.sh подхватит домен, как только сертификат получится выпустить.
+  local panel_cert_ok=1 sub_cert_ok=1
+  if ! issue_cert "$PANEL_DOMAIN"; then
+    panel_cert_ok=0
+    warn "Без сертификата для $PANEL_DOMAIN панель наружу не публикуется. Проверьте DNS/Cloudflare токен/порт 80 и запустите setup.sh ещё раз."
+  fi
+  if ! issue_cert "$SUB_DOMAIN"; then
+    sub_cert_ok=0
+    warn "Без сертификата для $SUB_DOMAIN подписка наружу не публикуется. Проверьте DNS/Cloudflare токен/порт 80 и запустите setup.sh ещё раз."
+  fi
 
-  # Дописываем location для реверс-прокси панели и подписки поверх фейковых сайтов.
-  add_reverse_proxy_location "$PANEL_DOMAIN" "$PANEL_PATH" "127.0.0.1:${PANEL_PORT}"
-  add_reverse_proxy_location "$SUB_DOMAIN" "$SUB_PATH" "127.0.0.1:${SUB_PORT}"
+  if [ "$panel_cert_ok" = "1" ]; then
+    deploy_fake_site "$PANEL_DOMAIN"
+    add_reverse_proxy_location "$PANEL_DOMAIN" "$PANEL_PATH" "127.0.0.1:${PANEL_PORT}"
+  fi
+  if [ "$sub_cert_ok" = "1" ]; then
+    deploy_fake_site "$SUB_DOMAIN"
+    add_reverse_proxy_location "$SUB_DOMAIN" "$SUB_PATH" "127.0.0.1:${SUB_PORT}"
+  fi
 
   systemctl reload nginx >> "$LOG_FILE" 2>&1 || die "nginx не смог перечитать конфигурацию. Проверьте: nginx -t"
 }
@@ -1677,17 +1722,21 @@ setup_role_input(){
     local fake_domain="${!dom_var}" reality_port="${!port_var}"
 
     ensure_dns_record "$fake_domain" "$PUBLIC_IP"
-    issue_cert "$fake_domain" || warn "Направление «$label»: без сертификата Reality-inbound не будет валидно маскироваться под $fake_domain."
-    deploy_fake_site "$fake_domain"
-    systemctl reload nginx >> "$LOG_FILE" 2>&1 || true
+    if issue_cert "$fake_domain"; then
+      deploy_fake_site "$fake_domain"
+      systemctl reload nginx >> "$LOG_FILE" 2>&1 || true
 
-    local remark="Reality — ${label}"
-    local result pub shortid uuid
-    result=$(create_reality_inbound "$reality_port" "$fake_domain" "$remark")
-    pub="${result%%|*}"; shortid=$(echo "$result" | cut -d'|' -f2); uuid=$(echo "$result" | cut -d'|' -f3)
-    OPENED_TCP_PORTS+=("$reality_port")
+      local remark="Reality — ${label}"
+      local result pub shortid uuid
+      result=$(create_reality_inbound "$reality_port" "$fake_domain" "$remark")
+      pub="${result%%|*}"; shortid=$(echo "$result" | cut -d'|' -f2); uuid=$(echo "$result" | cut -d'|' -f3)
+      OPENED_TCP_PORTS+=("$reality_port")
 
-    SUMMARY_LINES+=("Направление «$label»: Reality на порту ${reality_port}, домен-заглушка https://${fake_domain}/, SNI=${fake_domain}, publicKey=${pub}, shortId=${shortid}")
+      SUMMARY_LINES+=("Направление «$label»: Reality на порту ${reality_port}, домен-заглушка https://${fake_domain}/, SNI=${fake_domain}, publicKey=${pub}, shortId=${shortid}")
+    else
+      warn "Направление «$label»: без сертификата для $fake_domain Reality-inbound не создан. Проверьте DNS/порт 80 и запустите setup.sh ещё раз."
+      SUMMARY_LINES+=("Направление «$label»: Reality НЕ создан — не удалось выпустить сертификат для $fake_domain (см. предупреждения выше).")
+    fi
 
     if [ "$HYSTERIA_ENABLED" = "yes" ]; then
       local hy_dom_var="DIR_${i}_HY_DOMAIN" hy_port_var="DIR_${i}_HY_PORT"
@@ -1695,13 +1744,17 @@ setup_role_input(){
       local hy_domain="${!hy_dom_var}" hy_port="${!hy_port_var}"
 
       ensure_dns_record "$hy_domain" "$PUBLIC_IP"
-      issue_cert "$hy_domain" || warn "Направление «$label»: без сертификата Hysteria2-inbound для $hy_domain работать не будет."
-      deploy_fake_site "$hy_domain"
-      systemctl reload nginx >> "$LOG_FILE" 2>&1 || true
+      if issue_cert "$hy_domain"; then
+        deploy_fake_site "$hy_domain"
+        systemctl reload nginx >> "$LOG_FILE" 2>&1 || true
 
-      create_hysteria2_inbound "$hy_port" "$hy_domain" "Hysteria2 — ${label}"
-      OPENED_UDP_PORTS+=("$hy_port")
-      SUMMARY_LINES+=("Направление «$label»: Hysteria2 на UDP-порту ${hy_port}, домен ${hy_domain}")
+        create_hysteria2_inbound "$hy_port" "$hy_domain" "Hysteria2 — ${label}"
+        OPENED_UDP_PORTS+=("$hy_port")
+        SUMMARY_LINES+=("Направление «$label»: Hysteria2 на UDP-порту ${hy_port}, домен ${hy_domain}")
+      else
+        warn "Направление «$label»: без сертификата для $hy_domain Hysteria2-inbound не создан. Проверьте DNS/порт 80 и запустите setup.sh ещё раз."
+        SUMMARY_LINES+=("Направление «$label»: Hysteria2 НЕ создан — не удалось выпустить сертификат для $hy_domain (см. предупреждения выше).")
+      fi
     fi
   done
 
@@ -1727,33 +1780,42 @@ setup_role_exit(){
 
   if [ -z "${REALITY_PORT:-}" ]; then REALITY_PORT=8443; fi
 
-  ensure_dns_record "$FAKE_DOMAIN" "$PUBLIC_IP"
-  issue_cert "$FAKE_DOMAIN" || warn "Без сертификата для $FAKE_DOMAIN Reality-inbound не будет корректно маскироваться."
-  deploy_fake_site "$FAKE_DOMAIN"
-  systemctl reload nginx >> "$LOG_FILE" 2>&1 || true
-
   local remark="Reality — ${EXIT_SELF_LABEL}"
-  local result pub shortid uuid
-  result=$(create_reality_inbound "$REALITY_PORT" "$FAKE_DOMAIN" "$remark")
-  pub="${result%%|*}"; shortid=$(echo "$result" | cut -d'|' -f2); uuid=$(echo "$result" | cut -d'|' -f3)
-  OPENED_TCP_PORTS+=("$REALITY_PORT")
 
-  SUMMARY_LINES+=("Exit «${EXIT_SELF_LABEL}»: Reality на порту ${REALITY_PORT}, домен-заглушка https://${FAKE_DOMAIN}/")
-  SUMMARY_LINES+=("  IP этого сервера:  ${PUBLIC_IP}")
-  SUMMARY_LINES+=("  Порт:              ${REALITY_PORT}")
-  SUMMARY_LINES+=("  SNI / serverName:  ${FAKE_DOMAIN}")
-  SUMMARY_LINES+=("  Reality publicKey: ${pub}")
-  SUMMARY_LINES+=("  shortId:           ${shortid}")
+  ensure_dns_record "$FAKE_DOMAIN" "$PUBLIC_IP"
+  if issue_cert "$FAKE_DOMAIN"; then
+    deploy_fake_site "$FAKE_DOMAIN"
+    systemctl reload nginx >> "$LOG_FILE" 2>&1 || true
+
+    local result pub shortid uuid
+    result=$(create_reality_inbound "$REALITY_PORT" "$FAKE_DOMAIN" "$remark")
+    pub="${result%%|*}"; shortid=$(echo "$result" | cut -d'|' -f2); uuid=$(echo "$result" | cut -d'|' -f3)
+    OPENED_TCP_PORTS+=("$REALITY_PORT")
+
+    SUMMARY_LINES+=("Exit «${EXIT_SELF_LABEL}»: Reality на порту ${REALITY_PORT}, домен-заглушка https://${FAKE_DOMAIN}/")
+    SUMMARY_LINES+=("  IP этого сервера:  ${PUBLIC_IP}")
+    SUMMARY_LINES+=("  Порт:              ${REALITY_PORT}")
+    SUMMARY_LINES+=("  SNI / serverName:  ${FAKE_DOMAIN}")
+    SUMMARY_LINES+=("  Reality publicKey: ${pub}")
+    SUMMARY_LINES+=("  shortId:           ${shortid}")
+  else
+    warn "Без сертификата для $FAKE_DOMAIN Reality-inbound не создан. Проверьте DNS/порт 80 и запустите setup.sh ещё раз."
+    SUMMARY_LINES+=("Exit «${EXIT_SELF_LABEL}»: Reality НЕ создан — не удалось выпустить сертификат для $FAKE_DOMAIN (см. предупреждения выше).")
+  fi
 
   if [ "$EXIT_HYSTERIA_ENABLED" = "yes" ]; then
     if [ -z "${HY_PORT:-}" ]; then HY_PORT=$(pick_port udp); fi
     ensure_dns_record "$HY_DOMAIN" "$PUBLIC_IP"
-    issue_cert "$HY_DOMAIN" || warn "Без сертификата для $HY_DOMAIN Hysteria2-inbound работать не будет."
-    deploy_fake_site "$HY_DOMAIN"
-    systemctl reload nginx >> "$LOG_FILE" 2>&1 || true
-    create_hysteria2_inbound "$HY_PORT" "$HY_DOMAIN" "Hysteria2 — ${EXIT_SELF_LABEL}"
-    OPENED_UDP_PORTS+=("$HY_PORT")
-    SUMMARY_LINES+=("Hysteria2 на UDP-порту ${HY_PORT}, домен ${HY_DOMAIN}")
+    if issue_cert "$HY_DOMAIN"; then
+      deploy_fake_site "$HY_DOMAIN"
+      systemctl reload nginx >> "$LOG_FILE" 2>&1 || true
+      create_hysteria2_inbound "$HY_PORT" "$HY_DOMAIN" "Hysteria2 — ${EXIT_SELF_LABEL}"
+      OPENED_UDP_PORTS+=("$HY_PORT")
+      SUMMARY_LINES+=("Hysteria2 на UDP-порту ${HY_PORT}, домен ${HY_DOMAIN}")
+    else
+      warn "Без сертификата для $HY_DOMAIN Hysteria2-inbound не создан. Проверьте DNS/порт 80 и запустите setup.sh ещё раз."
+      SUMMARY_LINES+=("Hysteria2 НЕ создан — не удалось выпустить сертификат для $HY_DOMAIN (см. предупреждения выше).")
+    fi
   fi
 
   SUMMARY_LINES+=("")
