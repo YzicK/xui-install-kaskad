@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="{{LANG}}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{SITE_NAME}} — архитектурное бюро</title>
+<meta name="description" content="{{TAGLINE}}">
+<style>
+  :root{ --accent:{{ACCENT}}; --accent-dark:{{ACCENT_DARK}}; }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Arial Narrow',Arial,sans-serif;background:#fff;color:#141414;}
+  header{padding:26px 7%;display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #141414;}
+  header .logo{font-size:1.3rem;letter-spacing:2px;text-transform:uppercase;}
+  header nav a{margin-left:24px;text-decoration:none;color:#141414;font-size:0.85rem;letter-spacing:1px;text-transform:uppercase;}
+  header nav a:hover{color:var(--accent);}
+  .hero{padding:90px 7%;}
+  .hero h1{font-size:2.6rem;max-width:680px;line-height:1.2;}
+  .hero span{color:var(--accent);}
+  .hero p{margin-top:20px;color:#444;max-width:520px;}
+  .portfolio{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;background:#141414;}
+  .portfolio .tile{aspect-ratio:4/3;background:#222;}
+  .portfolio .tile:nth-child(odd){background:linear-gradient(160deg,var(--accent),#141414);}
+  .portfolio .tile:nth-child(even){background:linear-gradient(200deg,var(--accent-dark),#000);}
+  .about{padding:70px 7%;max-width:700px;}
+  .about h2{margin-bottom:16px;letter-spacing:1px;text-transform:uppercase;font-size:1.2rem;}
+  .about p{color:#333;margin-bottom:12px;}
+  footer{padding:26px 7%;border-top:1px solid #eee;color:#777;font-size:0.85rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">{{SITE_NAME}}</div>
+  <nav>
+    <a href="#portfolio">Проекты</a>
+    <a href="#about">Бюро</a>
+    <a href="#contacts">Контакты</a>
+  </nav>
+</header>
+
+<section class="hero">
+  <h1>{{TAGLINE}} <span>—</span></h1>
+  <p>{{PARA1}}</p>
+</section>
+
+<div class="portfolio" id="portfolio">
+  <div class="tile"></div><div class="tile"></div><div class="tile"></div>
+  <div class="tile"></div><div class="tile"></div><div class="tile"></div>
+</div>
+
+<section class="about" id="about">
+  <h2>О бюро</h2>
+  <p>{{PARA2}}</p>
+  <p>{{PARA3}}</p>
+</section>
+
+<footer id="contacts">
+  <span>{{CITY}}</span>
+  <span>{{EMAIL}}</span>
+  <span>© {{YEAR}} {{SITE_NAME}}</span>
+</footer>
+</body>
+</html>

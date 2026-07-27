@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="{{LANG}}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{SITE_NAME}} — личный блог</title>
+<meta name="description" content="{{TAGLINE}}">
+<style>
+  :root{ --accent:{{ACCENT}}; --accent-dark:{{ACCENT_DARK}}; }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:-apple-system,Segoe UI,Arial,sans-serif;color:#222;background:#fff;line-height:1.7;}
+  .wrap{max-width:920px;margin:0 auto;padding:0 20px;}
+  header{padding:40px 0 20px;border-bottom:1px solid #eee;}
+  header h1{font-size:1.9rem;}
+  header h1 a{color:#111;text-decoration:none;}
+  header p{color:#777;margin-top:6px;}
+  .layout{display:grid;grid-template-columns:2fr 1fr;gap:40px;padding:36px 0;}
+  article.post{margin-bottom:38px;}
+  article.post .date{color:var(--accent-dark);font-size:0.85rem;text-transform:uppercase;letter-spacing:0.5px;}
+  article.post h2{margin:8px 0;font-size:1.35rem;}
+  article.post h2 a{color:#151515;text-decoration:none;}
+  article.post h2 a:hover{color:var(--accent);}
+  article.post p{color:#444;}
+  aside{border-left:1px solid #eee;padding-left:30px;}
+  aside h3{font-size:1rem;margin-bottom:12px;color:#333;}
+  aside ul{list-style:none;color:#555;font-size:0.92rem;}
+  aside li{margin-bottom:10px;}
+  .tag{display:inline-block;background:var(--accent);color:#fff;border-radius:20px;padding:3px 12px;font-size:0.78rem;margin:2px 4px 2px 0;}
+  footer{border-top:1px solid #eee;padding:26px 0;color:#999;font-size:0.85rem;text-align:center;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><a href="#">{{SITE_NAME}}</a></h1>
+    <p>{{TAGLINE}}</p>
+  </header>
+
+  <div class="layout">
+    <main>
+      <article class="post">
+        <div class="date">{{CITY}}</div>
+        <h2><a href="#">Несколько мыслей о том, как всё начиналось</a></h2>
+        <p>{{PARA1}}</p>
+      </article>
+      <article class="post">
+        <div class="date">Заметка</div>
+        <h2><a href="#">О привычках, которые остаются надолго</a></h2>
+        <p>{{PARA2}}</p>
+      </article>
+      <article class="post">
+        <div class="date">Заметка</div>
+        <h2><a href="#">Короткая запись без особого повода</a></h2>
+        <p>{{PARA3}}</p>
+      </article>
+    </main>
+    <aside>
+      <h3>Об авторе</h3>
+      <ul>
+        <li>{{SITE_NAME}}</li>
+        <li>{{CITY}}</li>
+        <li>{{EMAIL}}</li>
+      </ul>
+      <h3 style="margin-top:24px;">Темы</h3>
+      <div>
+        <span class="tag">заметки</span>
+        <span class="tag">жизнь</span>
+        <span class="tag">путешествия</span>
+        <span class="tag">разное</span>
+      </div>
+    </aside>
+  </div>
+
+  <footer>© {{YEAR}} {{SITE_NAME}}</footer>
+</div>
+</body>
+</html>

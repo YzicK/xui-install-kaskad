@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="{{LANG}}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{SITE_NAME}} — магазин</title>
+<meta name="description" content="{{TAGLINE}}">
+<style>
+  :root{ --accent:{{ACCENT}}; --accent-dark:{{ACCENT_DARK}}; }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Trebuchet MS',Arial,sans-serif;background:#fdf9fb;color:#3a3140;}
+  header{background:#fff;padding:18px 6%;display:flex;justify-content:space-between;align-items:center;box-shadow:0 1px 4px rgba(0,0,0,0.05);position:sticky;top:0;}
+  header .logo{font-weight:700;font-size:1.3rem;color:var(--accent-dark);}
+  header nav a{margin-left:22px;text-decoration:none;color:#6b5e73;font-size:0.92rem;}
+  .banner{background:linear-gradient(120deg,var(--accent),var(--accent-dark));color:#fff;padding:60px 6%;text-align:center;}
+  .banner h1{font-size:2.1rem;margin-bottom:10px;}
+  .products{padding:50px 6%;}
+  .products h2{margin-bottom:24px;text-align:center;color:var(--accent-dark);}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:22px;}
+  .item{background:#fff;border-radius:12px;padding:18px;text-align:center;box-shadow:0 1px 6px rgba(0,0,0,0.06);}
+  .item .pic{height:110px;border-radius:8px;background:linear-gradient(135deg,var(--accent),#fff);margin-bottom:12px;}
+  .item h3{font-size:0.98rem;margin-bottom:6px;}
+  .item .price{color:var(--accent-dark);font-weight:700;}
+  .about{background:#fff;padding:50px 6%;}
+  .about .box{max-width:700px;margin:0 auto;text-align:center;}
+  footer{padding:26px 6%;text-align:center;color:#8a7d91;font-size:0.85rem;}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">{{SITE_NAME}}</div>
+  <nav>
+    <a href="#products">Каталог</a>
+    <a href="#about">О магазине</a>
+    <a href="#contacts">Контакты</a>
+  </nav>
+</header>
+
+<section class="banner">
+  <h1>{{SITE_NAME}}</h1>
+  <p>{{TAGLINE}}</p>
+</section>
+
+<section class="products" id="products">
+  <h2>Популярные товары</h2>
+  <div class="grid">
+    <div class="item"><div class="pic"></div><h3>Товар №1</h3><div class="price">от 990 ₽</div></div>
+    <div class="item"><div class="pic"></div><h3>Товар №2</h3><div class="price">от 1 450 ₽</div></div>
+    <div class="item"><div class="pic"></div><h3>Товар №3</h3><div class="price">от 690 ₽</div></div>
+    <div class="item"><div class="pic"></div><h3>Товар №4</h3><div class="price">от 2 100 ₽</div></div>
+  </div>
+</section>
+
+<section class="about" id="about">
+  <div class="box">
+    <h2>О нас</h2>
+    <p>{{PARA1}}</p>
+    <p style="margin-top:12px;">{{PARA2}}</p>
+  </div>
+</section>
+
+<footer id="contacts">{{CITY}} · {{PHONE}} · {{EMAIL}} · © {{YEAR}} {{SITE_NAME}}</footer>
+</body>
+</html>

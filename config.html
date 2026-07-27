@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Пульт настройки — установка VPN-ноды (3x-ui)</title>
+<style>
+  :root{
+    --bg: #0f1115;
+    --panel: #171a21;
+    --panel-border: #262b36;
+    --text: #e8e9ec;
+    --muted: #93989f;
+    --accent: #4f9dff;
+    --accent-dim: #234870;
+    --ok: #3ecf8e;
+    --danger: #ff6b6b;
+    --input-bg: #10131a;
+    --input-border: #2c313d;
+    --mono: 'Consolas','SFMono-Regular',Menlo,Monaco,monospace;
+  }
+  *{ box-sizing: border-box; }
+  body{
+    margin:0; padding:40px 20px 80px;
+    background: radial-gradient(1200px 600px at 50% -10%, #1a1f2b 0%, var(--bg) 60%);
+    color: var(--text);
+    font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.55;
+  }
+  h1{ font-size: 1.6rem; margin: 0 0 6px; }
+  .subtitle{ color: var(--muted); margin: 0 0 34px; max-width: 720px; }
+  .wrap{ max-width: 860px; margin: 0 auto; }
+  .card{
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 14px;
+    padding: 26px 28px;
+    margin-bottom: 22px;
+  }
+  .card h2{
+    font-size: 1.05rem;
+    margin: 0 0 4px;
+    display:flex; align-items:center; gap:10px;
+  }
+  .card h2 .num{
+    display:inline-flex; align-items:center; justify-content:center;
+    width:26px; height:26px; border-radius:50%;
+    background: var(--accent-dim); color: var(--accent);
+    font-size:0.85rem; font-weight:700;
+  }
+  .card > .hint{ color: var(--muted); font-size: 0.92rem; margin: 0 0 20px; }
+  label{ display:block; font-weight:600; margin-bottom:6px; font-size:0.95rem; }
+  .field{ margin-bottom: 20px; }
+  .field:last-child{ margin-bottom: 0; }
+  .field .help{ color: var(--muted); font-size: 0.85rem; margin-top: 6px; }
+  input[type=text], input[type=number], input[type=password], select, textarea{
+    width: 100%;
+    background: var(--input-bg);
+    border: 1px solid var(--input-border);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 11px 13px;
+    font-size: 0.98rem;
+    font-family: inherit;
+  }
+  textarea{ font-family: var(--mono); font-size: 0.85rem; }
+  input:focus, select:focus, textarea:focus{ outline: none; border-color: var(--accent); }
+  .row{ display:flex; gap:16px; flex-wrap: wrap; }
+  .row > .field{ flex: 1 1 200px; }
+  .toggle-group{ display:flex; gap:10px; flex-wrap: wrap; }
+  .toggle{
+    flex: 1 1 160px;
+    border: 1px solid var(--input-border);
+    background: var(--input-bg);
+    border-radius: 8px;
+    padding: 14px 16px;
+    cursor: pointer;
+    user-select: none;
+    transition: border-color .15s, background .15s;
+  }
+  .toggle input{ display:none; }
+  .toggle .t-title{ font-weight:700; margin-bottom:2px; }
+  .toggle .t-desc{ color: var(--muted); font-size: 0.85rem; }
+  .toggle.active{ border-color: var(--accent); background: var(--accent-dim); }
+  .yesno{ display:flex; gap:10px; }
+  .yesno .toggle{ flex: 0 0 110px; text-align:center; }
+  .direction{
+    border: 1px solid var(--input-border);
+    border-radius: 10px;
+    padding: 16px 18px;
+    margin-bottom: 14px;
+    background: #12151c;
+  }
+  .direction .dir-title{ font-weight:700; margin-bottom: 10px; color: var(--accent); font-size: 0.92rem; }
+  .btn{
+    display:inline-flex; align-items:center; gap:8px;
+    background: var(--accent);
+    color: #08111f;
+    font-weight:700;
+    border: none;
+    border-radius: 9px;
+    padding: 13px 22px;
+    font-size: 1rem;
+    cursor: pointer;
+  }
+  .btn:hover{ filter: brightness(1.08); }
+  .btn.secondary{
+    background: transparent;
+    color: var(--text);
+    border: 1px solid var(--input-border);
+    font-weight: 600;
+  }
+  .actions{ display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-top: 6px; }
+  .output-wrap{ display:none; }
+  .output-wrap.show{ display:block; }
+  #envOutput{ min-height: 340px; white-space: pre; resize: vertical; }
+  .copied-msg{ color: var(--ok); font-size: 0.9rem; margin-left: 4px; display:none; }
+  .copied-msg.show{ display:inline; }
+  .warn-box{
+    border: 1px solid #3a3320;
+    background: #1c1608;
+    color: #e8c979;
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-size: 0.88rem;
+    margin-bottom: 22px;
+  }
+  .section-num-note{ color:var(--muted); font-size:0.8rem; }
+  ::placeholder{ color: #565c68; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Пульт настройки установки VPN-ноды</h1>
+  <p class="subtitle">
+    Заполните поля ниже и нажмите «Сгенерировать команду установки» — снизу появится готовый
+    текст файла <code>.env</code>. Сохраните его как <code>.env</code> рядом с <code>setup.sh</code>
+    на сервере и просто запустите скрипт — он ничего больше не спросит.
+  </p>
+
+  <div class="warn-box">
+    Эта страница ничего никуда не отправляет по сети — вся генерация происходит локально
+    в браузере. Можно спокойно вводить сюда токен Cloudflare. Открывайте этот файл заново
+    перед каждой новой установкой — сохранять состояние страницы не нужно.
+  </div>
+
+  <div class="card">
+    <h2><span class="num">1</span> Роль сервера</h2>
+    <p class="hint">Какую роль будет выполнять этот сервер.</p>
+    <div class="toggle-group" id="roleToggle">
+      <label class="toggle active" data-value="input">
+        <input type="radio" name="role" value="input" checked>
+        <div class="t-title">Входной сервер</div>
+        <div class="t-desc">Россия, принимает клиентов</div>
+      </label>
+      <label class="toggle" data-value="exit">
+        <input type="radio" name="role" value="exit">
+        <div class="t-title">Выходной сервер</div>
+        <div class="t-desc">Exit-нода, любая страна</div>
+      </label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="num">2</span> Домен и Cloudflare</h2>
+    <p class="hint">Все поддомены ниже вы указываете сами — скрипт ничего не придумывает и не создаёт поддомены
+    самостоятельно, чтобы случайно не задеть то, что у вас уже может быть настроено на этом же корневом домене.</p>
+    <div class="field">
+      <label for="rootDomain">Корневой домен</label>
+      <input type="text" id="rootDomain" placeholder="example.com">
+      <div class="help">Без https:// и без www — просто example.com</div>
+    </div>
+    <div class="row">
+      <div class="field">
+        <label for="cfToken">Cloudflare API Token (необязательно)</label>
+        <input type="password" id="cfToken" placeholder="можно оставить пустым, если DNS уже настроен">
+        <div class="help">Нужен, только если хотите, чтобы скрипт сам создавал A-записи в Cloudflare. Если поддомены
+        ниже уже созданы и указывают на IP этого сервера — оставьте пустым: скрипт не будет трогать DNS и получит
+        сертификаты через HTTP-01 (порт 80) вместо Cloudflare API.</div>
+      </div>
+      <div class="field">
+        <label for="cfZoneId">Zone ID (необязательно)</label>
+        <input type="text" id="cfZoneId" placeholder="можно оставить пустым">
+        <div class="help">Имеет смысл, только если заполнен токен. Если не знаете — оставьте пустым, скрипт определит сам.</div>
+      </div>
+    </div>
+    <div class="row">
+      <div class="field">
+        <label for="panelDomain">Домен панели</label>
+        <input type="text" id="panelDomain" placeholder="например panel.example.com">
+        <div class="help">Полный домен, вместе с корневым. Не «vpn-»/«panel-» в лоб — лучше нейтральное слово.</div>
+      </div>
+      <div class="field">
+        <label for="subDomain">Домен подписки</label>
+        <input type="text" id="subDomain" placeholder="например sub.example.com">
+        <div class="help">Тоже полный домен, отдельный от домена панели.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" id="inputCard">
+    <h2><span class="num">3</span> Направления (только для входного сервера)</h2>
+    <p class="hint">Сколько выходных серверов будет подключено к этому входу, и что создавать на каждое направление.
+    Домены для каждого направления вы вписываете сами.</p>
+
+    <div class="field" style="margin-top:6px;">
+      <label>Hysteria2 на каждое направление (в дополнение к Reality)</label>
+      <div class="yesno" id="hysteriaToggle">
+        <label class="toggle active" data-value="yes"><input type="radio" name="hysteria" value="yes" checked><div class="t-title">Да</div></label>
+        <label class="toggle" data-value="no"><input type="radio" name="hysteria" value="no"><div class="t-title">Нет</div></label>
+      </div>
+    </div>
+    <div class="field">
+      <label>Дополнительно WireGuard inbound</label>
+      <div class="yesno" id="wireguardToggle">
+        <label class="toggle" data-value="yes"><input type="radio" name="wireguard" value="yes"><div class="t-title">Да</div></label>
+        <label class="toggle active" data-value="no"><input type="radio" name="wireguard" value="no" checked><div class="t-title">Нет</div></label>
+      </div>
+    </div>
+
+    <div class="field" style="max-width:220px;">
+      <label for="exitCount">Количество направлений</label>
+      <input type="number" id="exitCount" min="1" max="12" value="1">
+    </div>
+    <div id="directionsList"></div>
+  </div>
+
+  <div class="card" id="exitCard" style="display:none;">
+    <h2><span class="num">3</span> Параметры exit-сервера</h2>
+    <p class="hint">Заполняется только для роли «Выходной сервер».</p>
+    <div class="field">
+      <label for="exitSelfLabel">Метка этого exit-сервера</label>
+      <input type="text" id="exitSelfLabel" placeholder="например Германия">
+    </div>
+    <div class="field">
+      <label>Hysteria2 на этой exit-ноде</label>
+      <div class="yesno" id="exitHysteriaToggle">
+        <label class="toggle" data-value="yes"><input type="radio" name="exitHysteria" value="yes"><div class="t-title">Да</div></label>
+        <label class="toggle active" data-value="no"><input type="radio" name="exitHysteria" value="no" checked><div class="t-title">Нет</div></label>
+      </div>
+    </div>
+    <div class="field">
+      <label for="exitFakeDomain">Домен-заглушка Reality</label>
+      <input type="text" id="exitFakeDomain" placeholder="например exit1.example.com">
+    </div>
+    <div class="field" id="exitHyDomainField" style="display:none;">
+      <label for="exitHyDomain">Домен для Hysteria2</label>
+      <input type="text" id="exitHyDomain" placeholder="например exit1-hy.example.com">
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="num">4</span> Дополнительно</h2>
+    <p class="hint">Можно оставить значения по умолчанию.</p>
+    <div class="row">
+      <div class="field">
+        <label for="sshPort">Порт SSH</label>
+        <input type="number" id="sshPort" value="22">
+      </div>
+      <div class="field">
+        <label for="portStart">Начало диапазона портов</label>
+        <input type="number" id="portStart" value="10000">
+      </div>
+      <div class="field">
+        <label for="portEnd">Конец диапазона портов</label>
+        <input type="number" id="portEnd" value="60000">
+      </div>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="btn" id="generateBtn" type="button">Сгенерировать команду установки</button>
+  </div>
+  <div id="genError" style="display:none; color: var(--danger); font-size:0.9rem; margin-top:8px;"></div>
+
+  <div class="card output-wrap" id="outputCard">
+    <h2 style="margin-top:0;">Готовый файл .env</h2>
+    <p class="hint">Скопируйте это и сохраните как <code>.env</code> рядом с <code>setup.sh</code> на сервере — либо вставьте прямо в терминал командой <code>cat &gt; .env &lt;&lt;'EOF'</code> ... <code>EOF</code>.</p>
+    <textarea id="envOutput" readonly spellcheck="false"></textarea>
+    <div class="actions" style="margin-top:14px;">
+      <button class="btn secondary" id="copyBtn" type="button">Скопировать</button>
+      <span class="copied-msg" id="copiedMsg">Скопировано ✓</span>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  function bindToggleGroup(containerId, inputName){
+    var container = document.getElementById(containerId);
+    var labels = container.querySelectorAll('.toggle');
+    labels.forEach(function(lbl){
+      lbl.addEventListener('click', function(){
+        labels.forEach(function(l){ l.classList.remove('active'); });
+        lbl.classList.add('active');
+        lbl.querySelector('input').checked = true;
+      });
+    });
+  }
+
+  bindToggleGroup('roleToggle', 'role');
+  bindToggleGroup('hysteriaToggle', 'hysteria');
+  bindToggleGroup('wireguardToggle', 'wireguard');
+  bindToggleGroup('exitHysteriaToggle', 'exitHysteria');
+
+  function getRadioValue(name){
+    var el = document.querySelector('input[name="' + name + '"]:checked');
+    return el ? el.value : '';
+  }
+
+  var DOMAIN_RE = /^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$/;
+  function looksLikeDomain(v){ return DOMAIN_RE.test(String(v || '').trim()); }
+
+  var roleToggle = document.getElementById('roleToggle');
+  var inputCard = document.getElementById('inputCard');
+  var exitCard = document.getElementById('exitCard');
+
+  function updateRoleVisibility(){
+    var role = getRadioValue('role');
+    inputCard.style.display = role === 'input' ? '' : 'none';
+    exitCard.style.display = role === 'exit' ? '' : 'none';
+  }
+  roleToggle.addEventListener('click', updateRoleVisibility);
+  updateRoleVisibility();
+
+  var exitHyDomainField = document.getElementById('exitHyDomainField');
+  var exitHysteriaToggle = document.getElementById('exitHysteriaToggle');
+  function updateExitHyVisibility(){
+    exitHyDomainField.style.display = getRadioValue('exitHysteria') === 'yes' ? '' : 'none';
+  }
+  exitHysteriaToggle.addEventListener('click', updateExitHyVisibility);
+  updateExitHyVisibility();
+
+  var exitCountInput = document.getElementById('exitCount');
+  var directionsList = document.getElementById('directionsList');
+  var hysteriaToggle = document.getElementById('hysteriaToggle');
+
+  function renderDirections(){
+    var n = parseInt(exitCountInput.value, 10);
+    if (!n || n < 1) n = 1;
+    if (n > 12) n = 12;
+    var hysteriaOn = getRadioValue('hysteria') === 'yes';
+
+    var existing = {};
+    directionsList.querySelectorAll('.direction').forEach(function(d){
+      var idx = d.getAttribute('data-idx');
+      existing[idx] = {
+        label: (d.querySelector('.dir-label') || {}).value || '',
+        fake: (d.querySelector('.dir-fake-domain') || {}).value || '',
+        hy: (d.querySelector('.dir-hy-domain') || {}).value || ''
+      };
+    });
+
+    directionsList.innerHTML = '';
+    for (var i = 1; i <= n; i++){
+      var div = document.createElement('div');
+      div.className = 'direction';
+      div.setAttribute('data-idx', i);
+      var prev = existing[i] || { label: '', fake: '', hy: '' };
+      var html =
+        '<div class="dir-title">Направление №' + i + '</div>' +
+        '<div class="field">' +
+        '<label>Метка (страна/название, только для примечаний в панели)</label>' +
+        '<input type="text" class="dir-label" placeholder="например Германия" value="' + escapeHtml(prev.label) + '">' +
+        '</div>' +
+        '<div class="field">' +
+        '<label>Домен-заглушка Reality</label>' +
+        '<input type="text" class="dir-fake-domain" placeholder="например de' + i + '.example.com" value="' + escapeHtml(prev.fake) + '">' +
+        '</div>';
+      if (hysteriaOn){
+        html +=
+          '<div class="field" style="margin-bottom:0;">' +
+          '<label>Домен для Hysteria2</label>' +
+          '<input type="text" class="dir-hy-domain" placeholder="например de' + i + '-hy.example.com" value="' + escapeHtml(prev.hy) + '">' +
+          '</div>';
+      }
+      div.innerHTML = html;
+      directionsList.appendChild(div);
+    }
+  }
+  exitCountInput.addEventListener('input', renderDirections);
+  hysteriaToggle.addEventListener('click', renderDirections);
+  renderDirections();
+
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c];
+    });
+  }
+
+  function envEscape(v){
+    v = String(v == null ? '' : v);
+    if (/[\s"'#$]/.test(v)) {
+      return '"' + v.replace(/(["\\$`])/g, '\\$1') + '"';
+    }
+    return v;
+  }
+
+  function showGenError(msg){
+    var box = document.getElementById('genError');
+    box.textContent = msg;
+    box.style.display = 'block';
+  }
+  function hideGenError(){
+    document.getElementById('genError').style.display = 'none';
+  }
+
+  document.getElementById('generateBtn').addEventListener('click', function(){
+    hideGenError();
+    var role = getRadioValue('role');
+    var rootDomain = document.getElementById('rootDomain').value.trim();
+    var cfToken = document.getElementById('cfToken').value.trim();
+    var cfZoneId = document.getElementById('cfZoneId').value.trim();
+    var panelDomain = document.getElementById('panelDomain').value.trim();
+    var subDomain = document.getElementById('subDomain').value.trim();
+    var sshPort = document.getElementById('sshPort').value.trim() || '22';
+    var portStart = document.getElementById('portStart').value.trim() || '10000';
+    var portEnd = document.getElementById('portEnd').value.trim() || '60000';
+
+    // Собираем все домены, которые пойдут в этот .env, чтобы проверить формат
+    // и отсутствие дублей — это ровно то, что должно исключить "казусы", когда
+    // один и тот же домен случайно указан для двух разных целей.
+    // rootDomain проверяется только на формат (ниже), но не участвует в проверке
+    // на дубли — панель/подписка обычно живут на его поддоменах, а не на нём самом,
+    // но технически это не конфликт, если вдруг совпадёт.
+    var domainChecks = [
+      { label: 'Домен панели', value: panelDomain },
+      { label: 'Домен подписки', value: subDomain }
+    ];
+    if (!rootDomain){
+      showGenError('Не заполнено поле: Корневой домен.');
+      return;
+    }
+    if (!looksLikeDomain(rootDomain)){
+      showGenError('Похоже, это не домен: «' + rootDomain + '» (Корневой домен). Формат: example.com');
+      return;
+    }
+
+    var hysteriaOn = getRadioValue('hysteria') === 'yes';
+    var dirData = [];
+    if (role === 'input'){
+      directionsList.querySelectorAll('.direction').forEach(function(d, idx){
+        var label = ((d.querySelector('.dir-label') || {}).value || '').trim() || ('Направление ' + (idx + 1));
+        var fake = ((d.querySelector('.dir-fake-domain') || {}).value || '').trim();
+        var hy = ((d.querySelector('.dir-hy-domain') || {}).value || '').trim();
+        dirData.push({ label: label, fake: fake, hy: hy });
+        domainChecks.push({ label: 'Направление ' + (idx + 1) + ': домен Reality', value: fake });
+        if (hysteriaOn) domainChecks.push({ label: 'Направление ' + (idx + 1) + ': домен Hysteria2', value: hy });
+      });
+    } else {
+      var exitFakeDomain = document.getElementById('exitFakeDomain').value.trim();
+      var exitHyDomain = document.getElementById('exitHyDomain').value.trim();
+      var exitHysteriaOn = getRadioValue('exitHysteria') === 'yes';
+      domainChecks.push({ label: 'Домен-заглушка Reality (exit)', value: exitFakeDomain });
+      if (exitHysteriaOn) domainChecks.push({ label: 'Домен Hysteria2 (exit)', value: exitHyDomain });
+    }
+
+    var seen = {};
+    for (var i = 0; i < domainChecks.length; i++){
+      var dc = domainChecks[i];
+      if (!dc.value){
+        showGenError('Не заполнено поле: ' + dc.label + '.');
+        return;
+      }
+      if (!looksLikeDomain(dc.value)){
+        showGenError('Похоже, это не домен: «' + dc.value + '» (' + dc.label + '). Формат: sub.example.com');
+        return;
+      }
+      var key = dc.value.toLowerCase();
+      if (seen[key]){
+        showGenError('Домен «' + dc.value + '» указан дважды (' + seen[key] + ' и ' + dc.label + '). Каждый домен должен быть уникальным.');
+        return;
+      }
+      seen[key] = dc.label;
+    }
+
+    var lines = [];
+    lines.push('# Сгенерировано config.html — ' + new Date().toISOString());
+    lines.push('ROLE=' + (role || 'input'));
+    lines.push('ROOT_DOMAIN=' + envEscape(rootDomain));
+    lines.push('CF_API_TOKEN=' + envEscape(cfToken));
+    lines.push('CF_ZONE_ID=' + envEscape(cfZoneId));
+    lines.push('PANEL_DOMAIN=' + envEscape(panelDomain));
+    lines.push('SUB_DOMAIN=' + envEscape(subDomain));
+    lines.push('');
+    lines.push('SSH_PORT=' + envEscape(sshPort));
+    lines.push('PORT_RANGE_START=' + envEscape(portStart));
+    lines.push('PORT_RANGE_END=' + envEscape(portEnd));
+    lines.push('');
+
+    if (role === 'input'){
+      lines.push('EXIT_COUNT=' + dirData.length);
+      lines.push('HYSTERIA_ENABLED=' + getRadioValue('hysteria'));
+      lines.push('WIREGUARD_ENABLED=' + getRadioValue('wireguard'));
+      dirData.forEach(function(dir, idx){
+        var n = idx + 1;
+        lines.push('EXIT_LABEL_' + n + '=' + envEscape(dir.label));
+        lines.push('DIR_' + n + '_FAKE_DOMAIN=' + envEscape(dir.fake));
+        if (hysteriaOn) lines.push('DIR_' + n + '_HY_DOMAIN=' + envEscape(dir.hy));
+      });
+    } else {
+      var exitLabel = document.getElementById('exitSelfLabel').value.trim() || 'Exit';
+      lines.push('EXIT_SELF_LABEL=' + envEscape(exitLabel));
+      lines.push('EXIT_HYSTERIA_ENABLED=' + getRadioValue('exitHysteria'));
+      lines.push('FAKE_DOMAIN=' + envEscape(document.getElementById('exitFakeDomain').value.trim()));
+      if (getRadioValue('exitHysteria') === 'yes'){
+        lines.push('HY_DOMAIN=' + envEscape(document.getElementById('exitHyDomain').value.trim()));
+      }
+    }
+
+    document.getElementById('envOutput').value = lines.join('\n') + '\n';
+    document.getElementById('outputCard').classList.add('show');
+    document.getElementById('copiedMsg').classList.remove('show');
+    document.getElementById('outputCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
+  document.getElementById('copyBtn').addEventListener('click', function(){
+    var ta = document.getElementById('envOutput');
+    var msg = document.getElementById('copiedMsg');
+    function showCopied(){
+      msg.classList.add('show');
+      setTimeout(function(){ msg.classList.remove('show'); }, 2000);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(ta.value).then(showCopied, function(){
+        fallbackCopy();
+      });
+    } else {
+      fallbackCopy();
+    }
+    function fallbackCopy(){
+      ta.focus();
+      ta.select();
+      try { document.execCommand('copy'); showCopied(); } catch (e) { /* сделайте это вручную: выделите текст и Ctrl+C */ }
+    }
+  });
+})();
+</script>
+</body>
+</html>

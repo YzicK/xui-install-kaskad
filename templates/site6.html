@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="{{LANG}}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{SITE_NAME}} — фотостудия</title>
+<meta name="description" content="{{TAGLINE}}">
+<style>
+  :root{ --accent:{{ACCENT}}; --accent-dark:{{ACCENT_DARK}}; }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Segoe UI',Arial,sans-serif;background:#111;color:#f2f2f2;}
+  header{padding:26px 7%;text-align:center;}
+  header h1{font-size:1.8rem;letter-spacing:3px;text-transform:uppercase;}
+  header p{color:#999;margin-top:8px;font-size:0.9rem;letter-spacing:1px;}
+  .gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:0 4%;}
+  .gallery .photo{aspect-ratio:1/1;}
+  .gallery .photo:nth-child(6n+1){background:linear-gradient(145deg,var(--accent),#000);}
+  .gallery .photo:nth-child(6n+2){background:linear-gradient(145deg,var(--accent-dark),#222);}
+  .gallery .photo:nth-child(6n+3){background:linear-gradient(215deg,var(--accent),#111);}
+  .gallery .photo:nth-child(6n+4){background:linear-gradient(75deg,var(--accent-dark),#000);}
+  .gallery .photo:nth-child(6n+5){background:linear-gradient(305deg,var(--accent),#1a1a1a);}
+  .gallery .photo:nth-child(6n+0){background:linear-gradient(45deg,var(--accent-dark),#0a0a0a);}
+  .about{max-width:700px;margin:70px auto;padding:0 6%;text-align:center;}
+  .about h2{color:var(--accent);margin-bottom:16px;letter-spacing:1px;}
+  .about p{color:#ccc;margin-bottom:12px;line-height:1.7;}
+  .contacts{text-align:center;padding:50px 6% 70px;color:#aaa;}
+  .contacts a{color:var(--accent);text-decoration:none;}
+  footer{text-align:center;padding:20px;color:#555;font-size:0.8rem;border-top:1px solid #222;}
+</style>
+</head>
+<body>
+<header>
+  <h1>{{SITE_NAME}}</h1>
+  <p>{{TAGLINE}}</p>
+</header>
+
+<div class="gallery">
+  <div class="photo"></div><div class="photo"></div><div class="photo"></div>
+  <div class="photo"></div><div class="photo"></div><div class="photo"></div>
+</div>
+
+<section class="about">
+  <h2>О студии</h2>
+  <p>{{PARA1}}</p>
+  <p>{{PARA2}}</p>
+</section>
+
+<section class="contacts">
+  {{CITY}} · <a href="mailto:{{EMAIL}}">{{EMAIL}}</a> · {{PHONE}}
+</section>
+
+<footer>© {{YEAR}} {{SITE_NAME}}</footer>
+</body>
+</html>

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="{{LANG}}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{SITE_NAME}} — мастерская по ремонту техники</title>
+<meta name="description" content="{{SITE_NAME}}: {{TAGLINE}}">
+<style>
+  :root{ --accent:{{ACCENT}}; --accent-dark:{{ACCENT_DARK}}; }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:Georgia,'Times New Roman',serif;color:#2b2620;background:#faf7f2;line-height:1.6;}
+  header{background:#2b2620;color:#f4ede1;padding:22px 6%;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;}
+  header .logo{font-size:1.4rem;font-weight:bold;letter-spacing:1px;}
+  header .logo span{color:var(--accent);}
+  nav a{color:#f4ede1;text-decoration:none;margin-left:24px;font-size:0.95rem;}
+  nav a:hover{color:var(--accent);}
+  .hero{background:linear-gradient(135deg,var(--accent-dark),var(--accent));color:#fff;padding:80px 6%;text-align:center;}
+  .hero h1{font-size:2.4rem;margin-bottom:14px;}
+  .hero p{font-size:1.1rem;max-width:640px;margin:0 auto;opacity:0.95;}
+  .section{padding:60px 6%;max-width:1000px;margin:0 auto;}
+  .section h2{font-size:1.7rem;margin-bottom:24px;border-bottom:3px solid var(--accent);display:inline-block;padding-bottom:6px;}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:24px;margin-top:24px;}
+  .card{background:#fff;border:1px solid #e6ddcd;border-radius:8px;padding:22px;}
+  .card h3{color:var(--accent-dark);margin-bottom:8px;font-size:1.1rem;}
+  .about p{margin-bottom:14px;}
+  footer{background:#2b2620;color:#cfc4b0;text-align:center;padding:26px 6%;font-size:0.9rem;}
+  .contacts{background:#f0e9dc;padding:50px 6%;}
+  .contacts ul{list-style:none;}
+  .contacts li{margin-bottom:8px;}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">{{SITE_NAME}}<span>.</span></div>
+  <nav>
+    <a href="#services">Услуги</a>
+    <a href="#about">О нас</a>
+    <a href="#contacts">Контакты</a>
+  </nav>
+</header>
+
+<section class="hero">
+  <h1>{{SITE_NAME}}</h1>
+  <p>{{TAGLINE}}</p>
+</section>
+
+<section class="section" id="services">
+  <h2>Наши услуги</h2>
+  <div class="cards">
+    <div class="card">
+      <h3>Диагностика</h3>
+      <p>Бесплатно определяем причину неисправности перед началом работ и согласуем стоимость заранее.</p>
+    </div>
+    <div class="card">
+      <h3>Ремонт на месте</h3>
+      <p>Выезжаем в удобное время, большинство типовых поломок устраняем в течение одного визита.</p>
+    </div>
+    <div class="card">
+      <h3>Гарантия</h3>
+      <p>На все выполненные работы и установленные запчасти предоставляется гарантия до 12 месяцев.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section about" id="about">
+  <h2>О мастерской</h2>
+  <p>{{PARA1}}</p>
+  <p>{{PARA2}}</p>
+  <p>{{PARA3}}</p>
+</section>
+
+<section class="contacts" id="contacts">
+  <h2>Контакты</h2>
+  <ul>
+    <li>Город: {{CITY}}</li>
+    <li>Телефон: {{PHONE}}</li>
+    <li>Email: {{EMAIL}}</li>
+    <li>Режим работы: пн–сб, 9:00–19:00</li>
+  </ul>
+</section>
+
+<footer>© {{YEAR}} {{SITE_NAME}}. Все права защищены.</footer>
+</body>
+</html>

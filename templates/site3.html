@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="{{LANG}}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{SITE_NAME}} — freelance portfolio</title>
+<meta name="description" content="{{TAGLINE}}">
+<style>
+  :root{ --accent:{{ACCENT}}; --accent-dark:{{ACCENT_DARK}}; }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Helvetica Neue',Arial,sans-serif;background:#0f0f12;color:#eee;}
+  .nav{position:sticky;top:0;background:#0f0f12ee;backdrop-filter:blur(6px);padding:20px 8%;display:flex;justify-content:space-between;border-bottom:1px solid #24242a;}
+  .nav .brand{font-weight:700;letter-spacing:1px;}
+  .nav a{color:#aaa;text-decoration:none;margin-left:26px;font-size:0.9rem;}
+  .nav a:hover{color:var(--accent);}
+  .hero{padding:110px 8% 80px;text-align:center;}
+  .hero h1{font-size:2.6rem;background:linear-gradient(90deg,var(--accent),var(--accent-dark));-webkit-background-clip:text;background-clip:text;color:transparent;}
+  .hero p{color:#999;max-width:600px;margin:16px auto 0;font-size:1.05rem;}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px;padding:0 8% 80px;}
+  .tile{background:#17171b;border:1px solid #26262c;border-radius:10px;overflow:hidden;}
+  .tile .thumb{height:140px;background:linear-gradient(135deg,var(--accent-dark),var(--accent));}
+  .tile .info{padding:16px;}
+  .tile h3{font-size:1rem;margin-bottom:6px;}
+  .tile p{color:#999;font-size:0.85rem;}
+  .about{padding:60px 8%;max-width:760px;}
+  .about h2{margin-bottom:16px;color:var(--accent);}
+  .about p{color:#bbb;margin-bottom:12px;}
+  footer{padding:30px 8%;border-top:1px solid #24242a;color:#777;font-size:0.85rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;}
+</style>
+</head>
+<body>
+<div class="nav">
+  <div class="brand">{{SITE_NAME}}</div>
+  <nav>
+    <a href="#work">Work</a>
+    <a href="#about">About</a>
+    <a href="#contact">Contact</a>
+  </nav>
+</div>
+
+<section class="hero">
+  <h1>{{SITE_NAME}}</h1>
+  <p>{{TAGLINE}}</p>
+</section>
+
+<section class="grid" id="work">
+  <div class="tile"><div class="thumb"></div><div class="info"><h3>Brand identity</h3><p>Visual system for a small independent studio.</p></div></div>
+  <div class="tile"><div class="thumb"></div><div class="info"><h3>Product landing</h3><p>Marketing page redesign with a focus on clarity.</p></div></div>
+  <div class="tile"><div class="thumb"></div><div class="info"><h3>Editorial layout</h3><p>Typesetting and grid system for a print piece.</p></div></div>
+</section>
+
+<section class="about" id="about">
+  <h2>About</h2>
+  <p>{{PARA1}}</p>
+  <p>{{PARA2}}</p>
+</section>
+
+<footer id="contact">
+  <span>{{CITY}}</span>
+  <span>{{EMAIL}}</span>
+  <span>© {{YEAR}} {{SITE_NAME}}</span>
+</footer>
+</body>
+</html>

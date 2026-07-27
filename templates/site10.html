@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="{{LANG}}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{SITE_NAME}} — travel notes</title>
+<meta name="description" content="{{TAGLINE}}">
+<style>
+  :root{ --accent:{{ACCENT}}; --accent-dark:{{ACCENT_DARK}}; }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Verdana',Arial,sans-serif;background:#fff;color:#22292f;}
+  header{padding:24px 7%;text-align:center;border-bottom:1px solid #eee;}
+  header h1{font-size:1.7rem;color:var(--accent-dark);}
+  header p{color:#7a8792;margin-top:6px;}
+  .cover{background:linear-gradient(135deg,var(--accent),var(--accent-dark));height:220px;margin:0 7%;border-radius:14px;margin-top:30px;}
+  .content{max-width:760px;margin:40px auto;padding:0 7%;}
+  .content h2{color:var(--accent-dark);margin:28px 0 12px;font-size:1.3rem;}
+  .content p{color:#3d454c;margin-bottom:12px;}
+  .highlights{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin-top:20px;}
+  .highlights .item{background:#f4f7f9;border-radius:10px;padding:16px;}
+  .highlights .item b{color:var(--accent-dark);display:block;margin-bottom:6px;}
+  footer{padding:28px 7%;text-align:center;color:#8b96a0;font-size:0.85rem;border-top:1px solid #eee;margin-top:40px;}
+</style>
+</head>
+<body>
+<header>
+  <h1>{{SITE_NAME}}</h1>
+  <p>{{TAGLINE}}</p>
+</header>
+
+<div class="cover"></div>
+
+<div class="content">
+  <h2>Заметки о городе: {{CITY}}</h2>
+  <p>{{PARA1}}</p>
+  <p>{{PARA2}}</p>
+
+  <div class="highlights">
+    <div class="item"><b>Куда пойти</b>Небольшие улочки в центре стоит просто пройти пешком не спеша.</div>
+    <div class="item"><b>Что попробовать</b>Локальная кухня раскрывается лучше всего в небольших семейных заведениях.</div>
+    <div class="item"><b>Когда ехать</b>Межсезонье обычно спокойнее и приятнее по погоде.</div>
+  </div>
+
+  <h2>Немного личного</h2>
+  <p>{{PARA3}}</p>
+</div>
+
+<footer>{{EMAIL}} · © {{YEAR}} {{SITE_NAME}}</footer>
+</body>
+</html>

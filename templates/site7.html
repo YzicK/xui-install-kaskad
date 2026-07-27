@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="{{LANG}}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{SITE_NAME}} — кафе</title>
+<meta name="description" content="{{TAGLINE}}">
+<style>
+  :root{ --accent:{{ACCENT}}; --accent-dark:{{ACCENT_DARK}}; }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Palatino Linotype',Georgia,serif;background:#fbf3e7;color:#3d2b1f;}
+  header{background:var(--accent-dark);color:#fff8ee;padding:20px 6%;display:flex;justify-content:space-between;align-items:center;}
+  header .logo{font-size:1.4rem;font-weight:bold;}
+  header nav a{color:#fff8ee;text-decoration:none;margin-left:22px;font-size:0.9rem;}
+  .hero{padding:70px 6%;text-align:center;background:#fff8ee;}
+  .hero h1{font-size:2.2rem;color:var(--accent-dark);}
+  .hero p{color:#7a5c46;margin-top:10px;max-width:600px;margin-left:auto;margin-right:auto;}
+  .menu{padding:60px 6%;max-width:760px;margin:0 auto;}
+  .menu h2{text-align:center;color:var(--accent-dark);margin-bottom:30px;}
+  .menu-item{display:flex;justify-content:space-between;border-bottom:1px dashed #d8c3a5;padding:12px 0;}
+  .menu-item .name{font-weight:bold;}
+  .menu-item .desc{display:block;color:#8a7360;font-size:0.85rem;font-weight:normal;}
+  .menu-item .price{color:var(--accent);font-weight:bold;white-space:nowrap;}
+  .about{background:#fff8ee;padding:60px 6%;text-align:center;}
+  .about .box{max-width:680px;margin:0 auto;}
+  footer{background:var(--accent-dark);color:#f2e2cd;text-align:center;padding:24px 6%;font-size:0.85rem;}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">{{SITE_NAME}}</div>
+  <nav>
+    <a href="#menu">Меню</a>
+    <a href="#about">О нас</a>
+    <a href="#contacts">Контакты</a>
+  </nav>
+</header>
+
+<section class="hero">
+  <h1>{{SITE_NAME}}</h1>
+  <p>{{TAGLINE}}</p>
+</section>
+
+<section class="menu" id="menu">
+  <h2>Меню</h2>
+  <div class="menu-item"><span><span class="name">Утренний сет</span><span class="desc">Круассан, сок, кофе на выбор</span></span><span class="price">450 ₽</span></div>
+  <div class="menu-item"><span><span class="name">Домашний борщ</span><span class="desc">Подаётся со сметаной и чесночным хлебом</span></span><span class="price">390 ₽</span></div>
+  <div class="menu-item"><span><span class="name">Салат с сезонными овощами</span><span class="desc">Лёгкий вариант к обеду</span></span><span class="price">320 ₽</span></div>
+  <div class="menu-item"><span><span class="name">Фирменный десерт</span><span class="desc">Меняется в зависимости от сезона</span></span><span class="price">280 ₽</span></div>
+</section>
+
+<section class="about" id="about">
+  <div class="box">
+    <h2 style="color:var(--accent-dark);margin-bottom:14px;">О месте</h2>
+    <p>{{PARA1}}</p>
+  </div>
+</section>
+
+<footer id="contacts">{{CITY}} · {{PHONE}} · © {{YEAR}} {{SITE_NAME}}</footer>
+</body>
+</html>
