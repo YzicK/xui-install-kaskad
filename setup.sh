@@ -82,6 +82,16 @@ banner(){
   echo
 }
 
+# disable_bracketed_paste — некоторые терминалы/SSH-клиенты оборачивают
+# вставленный текст в escape-последовательности (ESC[200~...ESC[201~),
+# которые обычный `read` не понимает и принимает как часть введённого текста —
+# из-за этого домены/ответы могли выглядеть "неправильными" при первой попытке.
+# Отключаем этот режим на время работы скрипта (если терминал вообще его знает —
+# команда безвредна и просто ничего не сделает).
+disable_bracketed_paste(){
+  printf '\033[?2004l' > /dev/tty 2>/dev/null || true
+}
+
 require_root(){
   if [ "$(id -u)" -ne 0 ]; then
     die "Скрипт нужно запускать от root (например: sudo bash setup.sh)."
@@ -153,6 +163,21 @@ load_env_file(){
 }
 
 # ask VAR "текст вопроса" "значение_по_умолчанию" "регэксп_валидации" "текст ошибки"
+# flush_tty_input — "сливает" всё, что уже случайно накопилось в буфере ввода
+# терминала (лишняя пустая строка, недобитый \r, обрывок вставленного текста)
+# ПЕРЕД тем, как задать реальный вопрос. Без этого первое чтение иногда съедает
+# такой мусор вместо ответа пользователя, и вопрос приходится отвечать дважды.
+flush_tty_input(){
+  local _junk
+  while read -r -t 0.05 _junk </dev/tty 2>/dev/null; do :; done
+  return 0
+}
+
+# strip_cr — убирает завершающий \r (частая причина, по которой ввод выглядит
+# правильным на экране, но не проходит проверку регэкспом: '$' в regex
+# не совпадает, если после видимого текста остался невидимый \r).
+strip_cr(){ printf '%s' "${1%$'\r'}"; }
+
 ask(){
   local __var="$1" __prompt="$2" __default="${3:-}" __regex="${4:-}" __errmsg="${5:-Некорректное значение.}"
   local __current="${!__var:-}"
@@ -160,11 +185,14 @@ ask(){
     return 0
   fi
   while :; do
+    flush_tty_input
     if [ -n "$__default" ]; then
       read -r -p "$__prompt [$__default]: " __val </dev/tty
+      __val=$(strip_cr "$__val")
       __val="${__val:-$__default}"
     else
       read -r -p "$__prompt: " __val </dev/tty
+      __val=$(strip_cr "$__val")
     fi
     if [ -n "$__regex" ] && ! [[ "$__val" =~ $__regex ]]; then
       echo "  $__errmsg"
@@ -185,8 +213,10 @@ ask_secret(){
   local __current="${!__var:-}"
   if [ -n "$__current" ]; then return 0; fi
   local __val
+  flush_tty_input
   read -r -s -p "$__prompt: " __val </dev/tty
   echo
+  __val=$(strip_cr "$__val")
   printf -v "$__var" '%s' "$__val"
   export "$__var"
 }
@@ -200,7 +230,9 @@ ask_confirm(){
   local __prompt="$1" __default="${2:-n}" __hint __val
   if [ "$__default" = "y" ]; then __hint="Y/n"; else __hint="y/N"; fi
   while :; do
+    flush_tty_input
     read -r -p "$__prompt ($__hint): " __val </dev/tty
+    __val=$(strip_cr "$__val")
     __val="${__val:-$__default}"
     case "$__val" in
       y|Y|yes|Yes|YES) return 0 ;;
@@ -272,7 +304,9 @@ collect_common_answers(){
   if [ -z "${ROLE:-}" ]; then
     local choice
     while :; do
+      flush_tty_input
       read -r -p "Введите 1 или 2: " choice </dev/tty
+      choice=$(strip_cr "$choice")
       case "$choice" in
         1) ROLE="input"; break ;;
         2) ROLE="exit"; break ;;
@@ -304,8 +338,21 @@ collect_common_answers(){
     echo "A-записи в Cloudflare. Если поддомены (панель/подписка/направления) уже"
     echo "созданы вами и указывают на IP этого сервера — просто нажмите Enter:"
     echo "скрипт не будет трогать DNS и получит сертификаты через HTTP-01 (порт 80)."
-    read -r -s -p "Cloudflare API Token (Enter — пропустить, DNS уже настроен вручную): " CF_API_TOKEN </dev/tty
-    echo
+    while :; do
+      flush_tty_input
+      read -r -s -p "Cloudflare API Token (Enter — пропустить, DNS уже настроен вручную): " CF_API_TOKEN </dev/tty
+      echo
+      CF_API_TOKEN=$(strip_cr "$CF_API_TOKEN")
+      # Настоящий токен Cloudflare никогда не содержит точек/пробелов — если они
+      # есть, скорее всего сюда случайно попал домен или другой текст.
+      if [ -n "$CF_API_TOKEN" ] && [[ "$CF_API_TOKEN" == *[.\ ]* ]]; then
+        echo "  Это похоже на домен или текст, а не на Cloudflare API Token (в токене не"
+        echo "  бывает точек/пробелов). Проверьте и введите заново, либо просто нажмите Enter,"
+        echo "  чтобы пропустить и настраивать DNS вручную."
+        continue
+      fi
+      break
+    done
     export CF_API_TOKEN
   fi
 
@@ -1976,6 +2023,7 @@ print_summary(){
 
 main(){
   banner
+  disable_bracketed_paste
   require_root
   check_os
   init_dirs
