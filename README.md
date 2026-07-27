@@ -25,7 +25,7 @@ X-UI install/
 **одна команда**:
 
 ```bash
-bash <(curl -sSL https://raw.githubusercontent.com/ВАШ_ЛОГИН/ВАШ_РЕПОЗИТОРИЙ/main/setup.sh)
+bash <(curl -sSL https://raw.githubusercontent.com/YzicK/xui-install-kaskad/main/setup.sh)
 ```
 
 Скрипт сам скачается и запустится, спросит все нужные вопросы прямо в терминале
@@ -49,14 +49,14 @@ git init
 git add .
 git commit -m "initial commit"
 git branch -M main
-git remote add origin https://github.com/ВАШ_ЛОГИН/ВАШ_РЕПОЗИТОРИЙ.git
+git remote add origin https://github.com/YzicK/xui-install-kaskad.git
 git push -u origin main
 ```
 
 При первом `git push` Windows, скорее всего, откроет окно входа в GitHub в браузере —
 войдите там один раз, дальше это будет запоминаться.
 
-3. После этого замените `ВАШ_ЛОГИН/ВАШ_РЕПОЗИТОРИЙ` в разделе «Быстрый старт» выше и
+3. После этого замените `YzicK/xui-install-kaskad` в разделе «Быстрый старт» выше и
    в этой инструкции на настоящий путь к репозиторию — и однострочная установка заработает.
 
 Когда позже поправите `setup.sh` (или что угодно в этой папке) — просто:
@@ -115,7 +115,7 @@ git push
 
 ```bash
 mkdir -p /root/xui-install && cd /root/xui-install
-curl -sSL -o setup.sh https://raw.githubusercontent.com/ВАШ_ЛОГИН/ВАШ_РЕПОЗИТОРИЙ/main/setup.sh
+curl -sSL -o setup.sh https://raw.githubusercontent.com/YzicK/xui-install-kaskad/main/setup.sh
 nano .env
 ```
 
